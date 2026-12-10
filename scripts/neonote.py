@@ -9,6 +9,24 @@ ICON_PNG = "scripts/neonote-icon.png"  # 1024x1024 app icon
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
+# 0. Fix: Microsoft deleted the onnxruntime package repo, so fetch the same version from a copy of it
+OLD = "https://github.com/microsoft/onnxruntime-swift-package-manager"
+NEW = "https://github.com/Entertech/onnxruntime-swift-package-manager.git"
+REV = "b7fb7f7dea8a2469e6335d95a61b8f36d0dc83b2"   # the exact 1.24.2 commit BitChord uses
+p = "BitChordKit/Package.swift"
+s = open(p).read()
+s = s.replace(f'.package(url: "{OLD}", exact: "1.24.2")', f'.package(url: "{NEW}", revision: "{REV}")')
+open(p, "w").write(s)
+for p in ["BitChordKit/Package.resolved", "BitChord.xcworkspace/xcshareddata/swiftpm/Package.resolved"]:
+    if os.path.exists(p):
+        d = json.load(open(p))
+        for pin in d.get("pins", []):
+            if pin.get("identity") == "onnxruntime-swift-package-manager":
+                pin["location"] = NEW
+                pin["state"] = {"revision": REV}
+        json.dump(d, open(p, "w"), indent=2)
+print("onnxruntime source fixed")
+
 # 1. Name under the icon
 p = "App/BitChord.xcodeproj/project.pbxproj"
 s = open(p).read()
